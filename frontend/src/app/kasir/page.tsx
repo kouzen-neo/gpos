@@ -151,7 +151,7 @@ export default function KasirPage() {
           )}
         </main>
 
-        <CartSheet open={sheet} onClose={() => setSheet(false)} onCheckout={() => setSheet(false)} />
+        <CartSheet open={sheet} onClose={() => setSheet(false)} />
       </div>
 
       {/* Sticky Bottom Cart Bar on mobile (Gaya aplikasi POS modern) */}

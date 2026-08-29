@@ -12,7 +12,6 @@ import { api } from "@/lib/api";
 interface Props {
   open: boolean;
   onClose: () => void;
-  onCheckout: () => void;
 }
 
 const PAYMENTS = [
@@ -21,7 +20,7 @@ const PAYMENTS = [
   { id: "transfer", label: "Transfer" },
 ];
 
-export function CartSheet({ open, onClose, onCheckout }: Props) {
+export function CartSheet({ open, onClose }: Props) {
   const { lines, inc, dec, remove, setNote, clear } = useCart();
   const enqueueOffline = useOfflineQueue((s) => s.enqueue);
   const total = cartTotal(lines);
@@ -81,6 +80,7 @@ export function CartSheet({ open, onClose, onCheckout }: Props) {
               setDone(null);
               setPaid("");
               clear();
+              onClose();
             }}
           />
         ) : (
@@ -174,7 +174,6 @@ export function CartSheet({ open, onClose, onCheckout }: Props) {
                 try {
                   const res = await api.createOrder(orderLines, payment, "");
                   setDone({ id: res.id, change, offline: false });
-                  onCheckout();
                 } catch {
                   const offlineId = "offline-" + Date.now();
                   enqueueOffline({
@@ -185,7 +184,6 @@ export function CartSheet({ open, onClose, onCheckout }: Props) {
                     createdAt: new Date().toISOString(),
                   });
                   setDone({ id: offlineId, change, offline: true });
-                  onCheckout();
                 } finally {
                   setBusy(false);
                 }
