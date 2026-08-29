@@ -2,12 +2,13 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Item } from "./mock-data";
+
+export type Unit = "pcs" | "kg" | "service";
 
 export interface OrderLine {
   itemId: string;
   name: string;
-  unit: Item["unit"];
+  unit: Unit;
   qty: number;
   unitPrice: number;
   note: string;
@@ -16,7 +17,7 @@ export interface OrderLine {
 interface CartState {
   lines: OrderLine[];
   shiftOpen: boolean;
-  add: (item: Item) => void;
+  add: (item: { itemId: string; name: string; unit: Unit; unitPrice: number }) => void;
   inc: (itemId: string) => void;
   dec: (itemId: string) => void;
   setQty: (itemId: string, qty: number) => void;
@@ -36,11 +37,11 @@ export const useCart = create<CartState>()(
       shiftOpen: false,
       add: (item) =>
         set((s) => {
-          const found = s.lines.find((l) => l.itemId === item.id);
+          const found = s.lines.find((l) => l.itemId === item.itemId);
           if (found) {
             return {
               lines: s.lines.map((l) =>
-                l.itemId === item.id ? { ...l, qty: l.qty + 1 } : l
+                l.itemId === item.itemId ? { ...l, qty: l.qty + 1 } : l
               ),
             };
           }
@@ -48,11 +49,11 @@ export const useCart = create<CartState>()(
             lines: [
               ...s.lines,
               {
-                itemId: item.id,
+                itemId: item.itemId,
                 name: item.name,
                 unit: item.unit,
                 qty: 1,
-                unitPrice: item.price,
+                unitPrice: item.unitPrice,
                 note: "",
               },
             ],

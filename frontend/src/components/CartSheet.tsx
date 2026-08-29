@@ -1,6 +1,7 @@
 import { X, Plus, Minus, Trash2, Receipt } from "lucide-react";
 import { useCart, lineTotal, cartTotal } from "@/lib/store";
 import { formatRupiah } from "@/lib/format";
+import { api } from "@/lib/api";
 import { TouchButton } from "./TouchButton";
 
 interface Props {
@@ -90,7 +91,20 @@ export function CartSheet({ open, onClose, onCheckout }: Props) {
           variant="accent"
           className="w-full"
           disabled={lines.length === 0}
-          onClick={onCheckout}
+          onClick={async () => {
+            await api.createOrder(
+              lines.map((l) => ({
+                item_id: l.itemId,
+                name: l.name,
+                unit: l.unit,
+                qty: l.qty,
+                unit_price: l.unitPrice,
+                note: l.note,
+              }))
+            );
+            clear();
+            onCheckout();
+          }}
         >
           <Receipt size={18} /> Bayar
         </TouchButton>

@@ -54,3 +54,14 @@ and giant silent commits. Follow them on EVERY change. When in doubt, do less.
 ## 11. Offline-first mindset
 - Cashier must work without network. Persist in-flight orders to localStorage.
   Backend is a sync target, not a hard dependency for the UI to function.
+
+## 12. Dev vs Production server (akses jauh)
+- `pnpm dev` (Next.js dev) membuka **WebSocket HMR** ke `/_next/webpack-hmr`.
+  Tunnel/reverse-proxy (cloudflared, Tailscale funnel) sering gagal teruskan WS
+  → halaman tampil tapi klik/tap mati ("tampil aja, nggak bisa dipakai").
+- Untuk diakses dari jauh (Tailscale / cloudflared) PAKAI production:
+  `pnpm build` lalu `pnpm start` (port 3000). Production TIDAK pakai WS → stabil di tunnel.
+- Harian ngoding di lokal: `pnpm dev` (auto-reload). Mau demo/akses jauh: switch ke
+  `pnpm build && pnpm start`. Production = statis, jadi tiap ubah kode harus rebuild.
+- Cloudflared: `cloudflared tunnel --url http://localhost:3000` (tambah
+  `--http-host-header localhost:3000` kalau host header bermasalah).

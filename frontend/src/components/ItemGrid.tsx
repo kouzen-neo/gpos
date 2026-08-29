@@ -1,21 +1,14 @@
-import type { Item } from "@/lib/mock-data";
+import type { ItemDTO } from "@/lib/api";
 import { formatRupiahCompact } from "@/lib/format";
 
 interface Props {
-  items: Item[];
-  onPick: (item: Item) => void;
+  items: ItemDTO[];
+  onPick: (item: ItemDTO) => void;
 }
 
-// Responsive grid: 2 (sm) → 3 (md) → 4 (lg) → 6 (xl) columns.
+// Responsive grid: 2 (sm) → 3 (md) → 4 (lg) → 5 (xl) columns.
 // Borderless cards: bg-shift + soft elevation, not gray borders (DESIGN.md).
 export function ItemGrid({ items, onPick }: Props) {
-  if (items.length === 0) {
-    return (
-      <p className="text-brand-ink/60 py-16 text-center text-base">
-        Tidak ada item di kategori ini.
-      </p>
-    );
-  }
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {items.map((item) => (

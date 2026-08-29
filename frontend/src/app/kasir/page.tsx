@@ -1,22 +1,64 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ShoppingCart } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ItemGrid } from "@/components/ItemGrid";
 import { CartSheet } from "@/components/CartSheet";
-import { items, categories, type Item } from "@/lib/mock-data";
+import { EmptyState } from "@/components/EmptyState";
+import { api, type ItemDTO, type CategoryDTO } from "@/lib/api";
 import { useCart } from "@/lib/store";
 
 export default function KasirPage() {
+  const [items, setItems] = useState<ItemDTO[]>([]);
+  const [cats, setCats] = useState<CategoryDTO[]>([]);
   const [cat, setCat] = useState<string>("all");
   const [sheet, setSheet] = useState(false);
+  const [status, setStatus] = useState<"loading" | "error" | "ready">("loading");
   const add = useCart((s) => s.add);
   const count = useCart((s) => s.lines.reduce((n, l) => n + l.qty, 0));
 
-  const visible = cat === "all" ? items : items.filter((i) => i.categoryId === cat);
-  // Pinned first — kasir paling sering ketuk ini (AGENTS.md: no extra abstraction).
+  useEffect(() => {
+    Promise.all([api.listItems(), api.listCategories()])
+      .then(([data, c]) => {
+        setItems(data);
+        setCats(c);
+        setStatus("ready");
+      })
+      .catch(() => setStatus("error"));
+  }, []);
+
+  const visible =
+    cat === "all" ? items : items.filter((i) => i.category_id === cat);
   const sorted = [...visible].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
+
+  // Categories that actually have items and aren't the catch-all bucket.
+  const catIds = Array.from(
+    new Set(items.map((i) => i.category_id).filter((c) => c !== "uncategorized"))
+  );
+
+  if (status === "loading") {
+    return (
+      <AppShell>
+        <main className="flex-1 p-3">
+          <p className="py-16 text-center text-sm text-brand-ink/60">Memuat katalog…</p>
+        </main>
+      </AppShell>
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <AppShell>
+        <main className="flex-1 p-3">
+          <EmptyState
+            title="Gagal memuat katalog"
+            hint="Pastikan backend gPOS (port 8080) menyala."
+          />
+        </main>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>
@@ -26,13 +68,28 @@ export default function KasirPage() {
             <Tab active={cat === "all"} onClick={() => setCat("all")}>
               Semua
             </Tab>
-            {categories.map((c) => (
-              <Tab key={c.id} active={cat === c.id} onClick={() => setCat(c.id)}>
-                {c.name}
+            {catIds.map((id) => (
+              <Tab key={id} active={cat === id} onClick={() => setCat(id)}>
+                {cats.find((c) => c.id === id)?.name ?? id}
               </Tab>
             ))}
           </div>
-          <ItemGrid items={sorted} onPick={(item: Item) => add(item)} />
+
+          {items.length === 0 ? (
+            <EmptyState title="Belum ada item" hint="Tambah di menu Item." />
+          ) : (
+            <ItemGrid
+              items={sorted}
+              onPick={(it) =>
+                add({
+                  itemId: it.id,
+                  name: it.name,
+                  unit: it.unit,
+                  unitPrice: it.price,
+                })
+              }
+            />
+          )}
         </main>
 
         <CartSheet open={sheet} onClose={() => setSheet(false)} onCheckout={() => setSheet(false)} />
