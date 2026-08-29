@@ -1,0 +1,16 @@
+// Single source of Rupiah / numeric formatting (DRY — DESIGN.md).
+const rp = new Intl.NumberFormat("id-ID", {
+  style: "currency",
+  currency: "IDR",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+
+export function formatRupiah(n: number): string {
+  return rp.format(n);
+}
+
+// Compact for tight UI: "Rp12.345" without spaces.
+export function formatRupiahCompact(n: number): string {
+  return "Rp" + new Intl.NumberFormat("id-ID").format(n);
+}

@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+frontend/.next/
+frontend/out/
+frontend/.vercel
+frontend/*.tsbuildinfo
+frontend/next-env.d.ts
+
+# Rust backend
+/backend/target/
+/backend/**/*.rs.bk
+
+# Build / cache
+dist/
+build/
+*.log
+npm-debug.log*
+.pnpm-debug.log*
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Local data (SQLite, never commit)
+*.db
+*.sqlite
+*.sqlite3
+/data/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp

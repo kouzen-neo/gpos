@@ -1,0 +1,103 @@
+"use client";
+
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import type { Item } from "./mock-data";
+
+export interface OrderLine {
+  itemId: string;
+  name: string;
+  unit: Item["unit"];
+  qty: number;
+  unitPrice: number;
+  note: string;
+}
+
+interface CartState {
+  lines: OrderLine[];
+  shiftOpen: boolean;
+  add: (item: Item) => void;
+  inc: (itemId: string) => void;
+  dec: (itemId: string) => void;
+  setQty: (itemId: string, qty: number) => void;
+  setNote: (itemId: string, note: string) => void;
+  remove: (itemId: string) => void;
+  clear: () => void;
+  openShift: () => void;
+  closeShift: () => void;
+}
+
+// 3 identical blocks would justify extraction — but item lookup is single,
+// so we keep it inline (AGENTS.md: shallow duplication is fine).
+export const useCart = create<CartState>()(
+  persist(
+    (set) => ({
+      lines: [],
+      shiftOpen: false,
+      add: (item) =>
+        set((s) => {
+          const found = s.lines.find((l) => l.itemId === item.id);
+          if (found) {
+            return {
+              lines: s.lines.map((l) =>
+                l.itemId === item.id ? { ...l, qty: l.qty + 1 } : l
+              ),
+            };
+          }
+          return {
+            lines: [
+              ...s.lines,
+              {
+                itemId: item.id,
+                name: item.name,
+                unit: item.unit,
+                qty: 1,
+                unitPrice: item.price,
+                note: "",
+              },
+            ],
+          };
+        }),
+      inc: (itemId) =>
+        set((s) => ({
+          lines: s.lines.map((l) =>
+            l.itemId === itemId ? { ...l, qty: l.qty + 1 } : l
+          ),
+        })),
+      dec: (itemId) =>
+        set((s) => ({
+          lines: s.lines
+            .map((l) =>
+              l.itemId === itemId ? { ...l, qty: l.qty - 1 } : l
+            )
+            .filter((l) => l.qty > 0),
+        })),
+      setQty: (itemId, qty) =>
+        set((s) => ({
+          lines: s.lines
+            .map((l) => (l.itemId === itemId ? { ...l, qty } : l))
+            .filter((l) => l.qty > 0),
+        })),
+      setNote: (itemId, note) =>
+        set((s) => ({
+          lines: s.lines.map((l) =>
+            l.itemId === itemId ? { ...l, note } : l
+          ),
+        })),
+      remove: (itemId) =>
+        set((s) => ({ lines: s.lines.filter((l) => l.itemId !== itemId) })),
+      clear: () => set({ lines: [] }),
+      openShift: () => set({ shiftOpen: true }),
+      closeShift: () => set({ shiftOpen: false }),
+    }),
+    { name: "gpos-cart" } // offline-first: survives reload / power loss
+  )
+);
+
+export function lineTotal(l: OrderLine): number {
+  return l.qty * l.unitPrice;
+}
+
+export function cartTotal(lines: OrderLine[]): number {
+  return lines.reduce((sum, l) => sum + lineTotal(l), 0);
+}

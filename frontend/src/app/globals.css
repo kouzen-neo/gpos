@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #2f6b4f;
+  --color-brand-ink: #1f2a24;
+  --color-surface: #f7f4ee;
+  --color-surface-2: #efeae0;
+  --color-accent: #c2773a;
+  --color-border: #dad2c4;
+  --color-ok: #2e7d32;
+  --color-warn: #b26a00;
+  --color-error: #c0392b;
+
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-lg: 8px;
+  --radius-md: 6px;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+/* Prevent iOS from auto-zooming when an input is focused, and stop the
+   browser from inflating text on rotation. Keeps the cashier UI at the
+   intended size on phone/tablet (DESIGN.md: dense, not oversized). */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+input,
+textarea,
+select {
+  font-size: 16px; /* >=16px avoids iOS focus zoom */
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-brand-ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Numerics: prices & quantities stay aligned */
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Soft elevation for borderless cards (DESIGN.md: space > bg-shift > shadow) */
+.elevate {
+  box-shadow: 0 1px 2px rgba(31, 42, 36, 0.06);
+}
+
+/* Motion: property-specific, not transition-all (DESIGN.md) */
+.motion {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion {
+    transition: none;
+  }
+}
+
+/* Visible focus ring (a11y) */
+:where(button, a, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
