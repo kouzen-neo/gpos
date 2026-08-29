@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useCart, useOfflineQueue, cartTotal, lineTotal } from "@/lib/store";
+import { useCart, useOfflineQueue, cartTotal } from "@/lib/store";
 import { formatRupiah } from "@/lib/format";
 import { TouchButton } from "@/components/TouchButton";
 import { ThermalReceipt } from "@/components/ThermalReceipt";
-import { Plus, Minus, Trash2, X, Receipt, AlertCircle } from "lucide-react";
+import { CartLineItem } from "@/components/CartLineItem";
+import { X, Receipt, AlertCircle } from "lucide-react";
 import { api } from "@/lib/api";
 
 interface Props {
@@ -54,51 +55,14 @@ export function CartSheet({ open, onClose, onCheckout }: Props) {
           </p>
         ) : (
           lines.map((l) => (
-            <div key={l.itemId} className="elevate rounded-lg bg-surface-2 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold">{l.name}</span>
-                <span className="tabular text-sm font-bold text-brand">
-                  {formatRupiah(lineTotal(l))}
-                </span>
-              </div>
-              <input
-                value={l.note}
-                onChange={(e) => setNote(l.itemId, e.target.value)}
-                placeholder="Catatan (tanpa gula, parfum…)"
-                className="mt-2 w-full rounded-md bg-surface px-2 py-1 text-xs outline-none"
-              />
-              <div className="mt-2 flex items-center justify-between">
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => dec(l.itemId)}
-                    aria-label="Kurang"
-                    className="press elevate flex h-9 w-9 items-center justify-center rounded-md bg-surface"
-                  >
-                    <Minus size={18} />
-                  </button>
-                  <span className="tabular w-10 text-center text-base font-bold">
-                    {l.qty}
-                  </span>
-                  <button
-                    onClick={() => inc(l.itemId)}
-                    aria-label="Tambah"
-                    className="press elevate flex h-9 w-9 items-center justify-center rounded-md bg-surface"
-                  >
-                    <Plus size={18} />
-                  </button>
-                  <button
-                    onClick={() => remove(l.itemId)}
-                    aria-label="Hapus"
-                    className="press ml-1 p-1 text-error"
-                  >
-                    <Trash2 size={18} />
-                  </button>
-                </div>
-                <span className="tabular text-xs text-brand-ink/60">
-                  {l.qty} {l.unit} × {formatRupiah(l.unitPrice)}
-                </span>
-              </div>
-            </div>
+            <CartLineItem
+              key={l.itemId}
+              line={l}
+              onInc={() => inc(l.itemId)}
+              onDec={() => dec(l.itemId)}
+              onRemove={() => remove(l.itemId)}
+              onNoteChange={(note) => setNote(l.itemId, note)}
+            />
           ))
         )}
       </div>

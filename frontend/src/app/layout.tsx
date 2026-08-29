@@ -17,6 +17,7 @@ const body = Public_Sans({
 export const metadata: Metadata = {
   title: "gPOS — Kasir",
   description: "Point of Sale umum untuk cafe & laundry",
+  manifest: "/manifest.webmanifest",
 };
 
 export default function RootLayout({

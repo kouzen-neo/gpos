@@ -60,10 +60,7 @@ export default function LaporanPage() {
     });
   }, [orders, period, payment, search]);
 
-  const totalOmzet = useMemo(
-    () => filteredOrders.reduce((sum, o) => sum + o.total, 0),
-    [filteredOrders]
-  );
+  const totalOmzet = useMemo(() => filteredOrders.reduce((s, o) => s + o.total, 0), [filteredOrders]);
   const totalCount = filteredOrders.length;
   const aov = totalCount > 0 ? Math.round(totalOmzet / totalCount) : 0;
 
@@ -71,15 +68,9 @@ export default function LaporanPage() {
     const headers = ["ID Order", "Tanggal", "Jam", "Metode Bayar", "Status", "Total Rp", "Catatan"];
     const rows = filteredOrders.map((o) => {
       const d = new Date(o.created_at);
-      return [
-        `"${o.id}"`,
-        `"${d.toLocaleDateString("id-ID")}"`,
-        `"${d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}"`,
-        `"${o.payment}"`,
-        `"${o.status}"`,
-        o.total,
-        `"${(o.note || "").replace(/"/g, '""')}"`,
-      ].join(",");
+      const ds = d.toLocaleDateString("id-ID");
+      const ts = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      return [`"${o.id}"`, `"${ds}"`, `"${ts}"`, `"${o.payment}"`, `"${o.status}"`, o.total, `"${(o.note || "").replace(/"/g, '""')}"`].join(",");
     });
     const csvContent = "data:text/csv;charset=utf-8,\uFEFF" + [headers.join(","), ...rows].join("\n");
     const encodedUri = encodeURI(csvContent);
