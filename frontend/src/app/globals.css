@@ -95,25 +95,28 @@ body {
 }
 
 /* Thermal Printer (58mm / 80mm) Print Styles */
+#thermal-receipt-print {
+  display: none;
+}
+
 @media print {
-  body * {
-    visibility: hidden;
-  }
-  #thermal-receipt-print,
-  #thermal-receipt-print * {
-    visibility: visible;
+  body > *:not(#thermal-receipt-print) {
+    display: none !important;
   }
   #thermal-receipt-print {
-    position: fixed;
-    left: 0;
-    top: 0;
-    width: 58mm;
-    margin: 0;
-    padding: 8px;
-    background: #fff;
-    color: #000;
-    font-family: monospace;
-    font-size: 11px;
-    line-height: 1.25;
+    display: block !important;
+    position: static !important;
+    width: 58mm !important;
+    margin: 0 auto !important;
+    padding: 2mm !important;
+    background: #fff !important;
+    color: #000 !important;
+    font-family: monospace !important;
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+  }
+  #thermal-receipt-print * {
+    color: #000 !important;
+    border-color: #000 !important;
   }
 }

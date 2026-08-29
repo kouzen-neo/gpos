@@ -1,9 +1,11 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { TouchButton } from "@/components/TouchButton";
 import { formatRupiah } from "@/lib/format";
 import { type OrderLine } from "@/lib/store";
-import { Printer, RotateCcw, WifiOff } from "lucide-react";
+import { Printer, RotateCcw, WifiOff, CheckCircle2 } from "lucide-react";
 
 interface Props {
   orderId: string;
@@ -16,6 +18,14 @@ interface Props {
   onNewOrder: () => void;
 }
 
+function useIsMounted() {
+  return useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+}
+
 export function ThermalReceipt({
   orderId,
   lines,
@@ -26,6 +36,8 @@ export function ThermalReceipt({
   offline,
   onNewOrder,
 }: Props) {
+  const mounted = useIsMounted();
+
   const now = new Date();
   const dateStr = now.toLocaleDateString("id-ID", {
     day: "numeric",
@@ -41,25 +53,82 @@ export function ThermalReceipt({
     window.print();
   };
 
+  const receiptBody = (
+    <div>
+      {/* Header Struk */}
+      <div className="border-b border-dashed border-border/80 pb-2 mb-2 text-center">
+        <p className="font-bold text-sm tracking-wide text-brand-ink">gPOS STORE</p>
+        <p className="text-[11px] text-brand-ink/70">Jl. Bisnis Modern No. 8</p>
+        <p className="text-[11px] text-brand-ink/70">{dateStr} · {timeStr}</p>
+        <p className="text-[11px] font-mono text-brand-ink/60">#{orderId.slice(0, 10)}</p>
+      </div>
+
+      {/* Rincian Item */}
+      <div className="space-y-1.5 border-b border-dashed border-border/80 pb-2 mb-2 text-xs">
+        {lines.map((l, idx) => (
+          <div key={idx} className="flex items-start justify-between">
+            <div className="flex-1 pr-2">
+              <p className="font-medium text-brand-ink">{l.name}</p>
+              <p className="text-[10px] text-brand-ink/60">
+                {l.qty} {l.unit} × {formatRupiah(l.unitPrice)}
+              </p>
+            </div>
+            <span className="tabular font-semibold text-brand-ink">
+              {formatRupiah(l.qty * l.unitPrice)}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {/* Rincian Pembayaran */}
+      <div className="space-y-1 border-b border-dashed border-border/80 pb-2 mb-2 text-xs">
+        <div className="flex justify-between font-bold text-sm">
+          <span>Total</span>
+          <span className="tabular text-brand">{formatRupiah(total)}</span>
+        </div>
+        <div className="flex justify-between text-brand-ink/70">
+          <span>Bayar ({payment.toUpperCase()})</span>
+          <span className="tabular">
+            {payment === "tunai" ? formatRupiah(paid) : formatRupiah(total)}
+          </span>
+        </div>
+        {payment === "tunai" && (
+          <div className="flex justify-between font-semibold text-ok">
+            <span>Kembalian</span>
+            <span className="tabular">{formatRupiah(change)}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Footer Struk */}
+      <div className="pt-1 text-center text-[10px] text-brand-ink/50 space-y-0.5">
+        <p>Terima kasih atas kunjungan Anda</p>
+        <p>gPOS — Kasir Modern</p>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="rounded-lg bg-surface-2 p-4 text-center">
-      <p className="text-sm font-semibold text-ok">
-        Order {orderId.slice(0, 10)} {offline ? "(Offline)" : ""} tersimpan ✓
-      </p>
+    <div className="space-y-3">
+      {/* Status Sukses */}
+      <div className="flex items-center justify-center gap-1.5 text-ok text-xs font-semibold">
+        <CheckCircle2 size={16} />
+        <span>Order {orderId.slice(0, 10)} {offline ? "(Offline)" : ""} tersimpan ✓</span>
+      </div>
 
       {offline && (
-        <p className="mt-1 flex items-center justify-center gap-1 text-xs text-warn">
+        <p className="flex items-center justify-center gap-1 text-[11px] text-warn">
           <WifiOff size={13} /> Disimpan offline, akan disinkron saat online.
         </p>
       )}
 
-      <p className="tabular mt-1 text-xs text-brand-ink/60">
-        Total {formatRupiah(total)}
-        {change > 0 && ` · Kembalian ${formatRupiah(change)}`}
-      </p>
+      {/* Tampilan Visual Kertas Struk di Layar */}
+      <div className="rounded-lg bg-surface p-3.5 shadow-sm border border-dashed border-border text-left font-mono">
+        {receiptBody}
+      </div>
 
-      {/* Buttons */}
-      <div className="mt-3 flex gap-2">
+      {/* Tombol Aksi */}
+      <div className="flex gap-2">
         <TouchButton
           variant="primary"
           onClick={handlePrint}
@@ -76,51 +145,12 @@ export function ThermalReceipt({
         </TouchButton>
       </div>
 
-      {/* Printable Thermal Receipt (Hidden on screen, visible only during print) */}
-      <div id="thermal-receipt-print" className="hidden print:block text-left">
-        <div className="text-center border-b border-black/30 pb-2 mb-2">
-          <p className="font-bold text-sm">gPOS STORE</p>
-          <p className="text-[10px]">Jl. Bisnis Modern No. 8</p>
-          <p className="text-[10px]">{dateStr} {timeStr}</p>
-          <p className="text-[10px] font-mono">Order: #{orderId.slice(0, 10)}</p>
-        </div>
-
-        <div className="space-y-1 mb-2 border-b border-black/30 pb-2">
-          {lines.map((l, idx) => (
-            <div key={idx} className="flex justify-between text-[11px]">
-              <div>
-                <span>{l.name}</span>
-                <span className="text-[10px] block opacity-75">
-                  {l.qty} × {formatRupiah(l.unitPrice)}
-                </span>
-              </div>
-              <span className="font-semibold">{formatRupiah(l.qty * l.unitPrice)}</span>
-            </div>
-          ))}
-        </div>
-
-        <div className="space-y-0.5 text-[11px] mb-2 border-b border-black/30 pb-2">
-          <div className="flex justify-between">
-            <span>Total:</span>
-            <span className="font-bold">{formatRupiah(total)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span>Bayar ({payment.toUpperCase()}):</span>
-            <span>{payment === "tunai" ? formatRupiah(paid) : formatRupiah(total)}</span>
-          </div>
-          {payment === "tunai" && (
-            <div className="flex justify-between">
-              <span>Kembalian:</span>
-              <span>{formatRupiah(change)}</span>
-            </div>
-          )}
-        </div>
-
-        <div className="text-center text-[10px] pt-1">
-          <p>Terima kasih atas kunjungan Anda</p>
-          <p className="opacity-60">gPOS — Kasir Modern</p>
-        </div>
-      </div>
+      {/* Portal Khusus Print Thermal (Hanya aktif saat cetak via @media print) */}
+      {mounted &&
+        createPortal(
+          <div id="thermal-receipt-print">{receiptBody}</div>,
+          document.body
+        )}
     </div>
   );
 }
