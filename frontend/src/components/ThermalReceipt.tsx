@@ -109,9 +109,9 @@ export function ThermalReceipt({
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2 rounded-lg bg-surface-2 p-3 text-center">
       {/* Status Sukses */}
-      <div className="flex items-center justify-center gap-1.5 text-ok text-xs font-semibold">
+      <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-ok">
         <CheckCircle2 size={16} />
         <span>Order {orderId.slice(0, 10)} {offline ? "(Offline)" : ""} tersimpan ✓</span>
       </div>
@@ -122,13 +122,30 @@ export function ThermalReceipt({
         </p>
       )}
 
-      {/* Tampilan Visual Kertas Struk di Layar */}
-      <div className="rounded-lg bg-surface p-3.5 shadow-sm border border-dashed border-border text-left font-mono">
-        {receiptBody}
+      {/* Ringkasan Pembayaran & Kembalian */}
+      <div className="py-1">
+        {change > 0 ? (
+          <div>
+            <span className="text-xs text-brand-ink/60">Kembalian</span>
+            <p className="tabular font-display text-2xl font-bold text-ok">
+              {formatRupiah(change)}
+            </p>
+            <p className="tabular text-xs text-brand-ink/50">
+              Total {formatRupiah(total)} · Bayar {formatRupiah(paid)}
+            </p>
+          </div>
+        ) : (
+          <div>
+            <span className="text-xs text-brand-ink/60">Total Pembayaran</span>
+            <p className="tabular font-display text-xl font-bold text-brand">
+              {formatRupiah(total)}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Tombol Aksi */}
-      <div className="flex gap-2">
+      <div className="flex gap-2 pt-1">
         <TouchButton
           variant="primary"
           onClick={handlePrint}
@@ -145,7 +162,7 @@ export function ThermalReceipt({
         </TouchButton>
       </div>
 
-      {/* Portal Khusus Print Thermal (Hanya aktif saat cetak via @media print) */}
+      {/* Portal Khusus Print Thermal (Hanya tercetak saat dialog printer dibuka) */}
       {mounted &&
         createPortal(
           <div id="thermal-receipt-print">{receiptBody}</div>,
