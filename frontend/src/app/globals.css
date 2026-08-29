@@ -94,6 +94,15 @@ body {
   outline-offset: 2px;
 }
 
+/* Hide scrollbar for clean touch scrolling on mobile */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* Thermal Printer (58mm / 80mm) Print Styles */
 #thermal-receipt-print {
   display: none;

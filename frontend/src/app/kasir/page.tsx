@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ShoppingCart, Search, Clock } from "lucide-react";
+import { ShoppingCart, Search, Clock, ArrowRight } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ItemGrid } from "@/components/ItemGrid";
 import { CartSheet } from "@/components/CartSheet";
 import { ShiftModal } from "@/components/ShiftModal";
 import { EmptyState } from "@/components/EmptyState";
 import { api, type ItemDTO, type CategoryDTO } from "@/lib/api";
-import { useCart } from "@/lib/store";
+import { useCart, cartTotal } from "@/lib/store";
+import { formatRupiah } from "@/lib/format";
 
 export default function KasirPage() {
   const [items, setItems] = useState<ItemDTO[]>([]);
@@ -22,6 +23,7 @@ export default function KasirPage() {
 
   const add = useCart((s) => s.add);
   const count = useCart((s) => s.lines.reduce((n, l) => n + l.qty, 0));
+  const total = useCart((s) => cartTotal(s.lines));
   const shiftOpen = useCart((s) => s.shiftOpen);
   const shiftFloat = useCart((s) => s.shiftFloat);
   const openShift = useCart((s) => s.openShift);
@@ -37,7 +39,7 @@ export default function KasirPage() {
       .catch(() => setStatus("error"));
   }, []);
 
-  // Shortcut key: "/" to quickly focus product search bar
+  // Shortcut key: "/" to quickly focus product search bar on desktop
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "/" && document.activeElement !== searchInputRef.current) {
@@ -93,13 +95,13 @@ export default function KasirPage() {
         <main className="flex-1 min-w-0 p-3 pb-28 lg:pb-3">
           {/* Baris Atas: Kolom Cari Produk & Tombol Shift */}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="relative flex-1 min-w-[200px] max-w-md">
+            <div className="relative flex-1 min-w-[180px] max-w-md">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-ink/40" />
               <input
                 ref={searchInputRef}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari item… (tekan /)"
+                placeholder="Cari produk…"
                 className="w-full rounded-lg bg-surface-2 pl-9 pr-3 py-2 text-sm outline-none placeholder:text-brand-ink/40"
               />
             </div>
@@ -117,8 +119,8 @@ export default function KasirPage() {
             </button>
           </div>
 
-          {/* Tab Kategori */}
-          <div className="mb-3 flex gap-2 overflow-x-auto px-0.5 pb-1 pr-3">
+          {/* Tab Kategori (Smooth touch scrolling tanpa scrollbar kaku) */}
+          <div className="no-scrollbar mb-3 flex gap-2 overflow-x-auto px-0.5 pb-1">
             <Tab active={cat === "all"} onClick={() => setCat("all")}>
               Semua
             </Tab>
@@ -152,14 +154,25 @@ export default function KasirPage() {
         <CartSheet open={sheet} onClose={() => setSheet(false)} onCheckout={() => setSheet(false)} />
       </div>
 
-      {/* Floating cart button on mobile */}
-      <button
-        onClick={() => setSheet(true)}
-        className="press motion fixed bottom-16 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-accent font-semibold text-surface shadow-lg lg:hidden"
-      >
-        <ShoppingCart size={20} />
-        <span className="tabular">{count}</span>
-      </button>
+      {/* Sticky Bottom Cart Bar on mobile (Gaya aplikasi POS modern) */}
+      {count > 0 && (
+        <div className="fixed bottom-16 inset-x-3 z-30 lg:hidden">
+          <button
+            onClick={() => setSheet(true)}
+            className="press elevate flex w-full items-center justify-between rounded-xl bg-accent px-4 py-3 font-semibold text-surface shadow-lg"
+          >
+            <div className="flex items-center gap-2 text-sm">
+              <ShoppingCart size={18} />
+              <span>{count} Item</span>
+              <span className="opacity-60">·</span>
+              <span className="tabular font-bold">{formatRupiah(total)}</span>
+            </div>
+            <span className="flex items-center gap-1 text-xs font-bold">
+              Buka Keranjang <ArrowRight size={14} />
+            </span>
+          </button>
+        </div>
+      )}
 
       {/* Modal Shift Kasir */}
       <ShiftModal
