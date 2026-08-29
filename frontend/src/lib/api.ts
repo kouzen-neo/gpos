@@ -58,11 +58,18 @@ export const api = {
       body: JSON.stringify({ name }),
     }),
   deleteCategory: (id: string) => http<void>(`/categories/${id}`, { method: "DELETE" }),
-  createOrder: (lines: OrderLineDTO[]) =>
-    http<{ id: string; total: number }>("/orders", {
+  createOrder: (lines: OrderLineDTO[], payment?: string, note?: string) =>
+    http<{ id: string; total: number; payment: string }>("/orders", {
       method: "POST",
-      body: JSON.stringify({ lines }),
+      body: JSON.stringify({ lines, payment: payment ?? "tunai", note: note ?? "" }),
     }),
+  ordersToday: () =>
+    http<{
+      omzet: number;
+      count: number;
+      omzet_yesterday: number;
+      top_item: string;
+    }>("/orders/today"),
   dailyReport: () =>
     http<{ date: string; hari: string; omzet: number; count: number }[]>(
       "/reports/daily"

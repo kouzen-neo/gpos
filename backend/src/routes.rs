@@ -188,10 +188,12 @@ pub async fn create_order(
     let total: i64 = body.lines.iter().map(|l| l.qty * l.unit_price).sum();
     let now = chrono::Local::now().to_rfc3339();
 
-    sqlx::query("INSERT INTO orders (id, total, status, created_at) VALUES (?,?,?,?)")
+    sqlx::query("INSERT INTO orders (id, total, status, payment, note, created_at) VALUES (?,?,?,?,?,?)")
         .bind(&order_id)
         .bind(total)
         .bind("paid")
+        .bind(&body.payment)
+        .bind(&body.note)
         .bind(&now)
         .execute(&*db)
         .await
@@ -214,7 +216,7 @@ pub async fn create_order(
         .expect("insert line failed");
     }
 
-    (StatusCode::CREATED, Json(Order { id: order_id, total, status: "paid".into(), created_at: now }))
+    (StatusCode::CREATED, Json(Order { id: order_id, total, status: "paid".into(), payment: body.payment, note: body.note, created_at: now }))
 }
 
 pub async fn list_orders(State(db): State<Db>) -> Json<Vec<Order>> {
@@ -252,4 +254,56 @@ pub async fn daily_report(State(db): State<Db>) -> Json<Vec<serde_json::Value>> 
         })
         .collect();
     Json(out)
+}
+
+// Dashboard snapshot for today: omzet, order count, top item, yesterday's omzet.
+pub async fn orders_today(State(db): State<Db>) -> Json<serde_json::Value> {
+    use sqlx::Row;
+    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+
+    let omzet: i64 = sqlx::query_scalar(
+        "SELECT COALESCE(SUM(total),0) FROM orders WHERE substr(created_at,1,10) = ?",
+    )
+    .bind(&today)
+    .fetch_one(&*db)
+    .await
+    .unwrap_or(0);
+
+    let count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM orders WHERE substr(created_at,1,10) = ?",
+    )
+    .bind(&today)
+    .fetch_one(&*db)
+    .await
+    .unwrap_or(0);
+
+    let yesterday = (chrono::Local::now() - chrono::Duration::days(1))
+        .format("%Y-%m-%d")
+        .to_string();
+    let omzet_yesterday: i64 = sqlx::query_scalar(
+        "SELECT COALESCE(SUM(total),0) FROM orders WHERE substr(created_at,1,10) = ?",
+    )
+    .bind(&yesterday)
+    .fetch_one(&*db)
+    .await
+    .unwrap_or(0);
+
+    let top: Option<String> = sqlx::query(
+        "SELECT ol.name AS name, SUM(ol.qty) AS q \
+         FROM order_lines ol JOIN orders o ON o.id = ol.order_id \
+         WHERE substr(o.created_at,1,10) = ? \
+         GROUP BY ol.name ORDER BY q DESC LIMIT 1",
+    )
+    .bind(&today)
+    .fetch_optional(&*db)
+    .await
+    .unwrap_or_default()
+    .map(|r| r.get::<String, _>("name"));
+
+    Json(serde_json::json!({
+        "omzet": omzet,
+        "count": count,
+        "omzet_yesterday": omzet_yesterday,
+        "top_item": top.unwrap_or_else(|| "-".into()),
+    }))
 }

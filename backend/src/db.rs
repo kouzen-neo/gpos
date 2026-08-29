@@ -109,6 +109,8 @@ pub async fn init(path: &str) -> SqlitePool {
             id TEXT PRIMARY KEY,
             total INTEGER NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'paid',
+            payment TEXT NOT NULL DEFAULT 'tunai',
+            note TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS order_lines (

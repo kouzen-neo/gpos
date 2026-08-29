@@ -40,6 +40,7 @@ async fn main() {
             put(routes::update_category).delete(routes::delete_category),
         )
         .route("/orders", post(routes::create_order).get(routes::list_orders))
+        .route("/orders/today", get(routes::orders_today))
         .route("/reports/daily", get(routes::daily_report))
         .layer(cors)
         .with_state(db);

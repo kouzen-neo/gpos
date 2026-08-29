@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { X, Plus, Minus, Trash2, Receipt } from "lucide-react";
 import { useCart, lineTotal, cartTotal } from "@/lib/store";
 import { formatRupiah } from "@/lib/format";
@@ -10,10 +11,23 @@ interface Props {
   onCheckout: () => void;
 }
 
+const PAYMENTS = [
+  { id: "tunai", label: "Tunai" },
+  { id: "qris", label: "QRIS" },
+  { id: "transfer", label: "Transfer" },
+];
+
 // Desktop: fixed right panel. Mobile (<lg): bottom-sheet drawer.
 export function CartSheet({ open, onClose, onCheckout }: Props) {
   const { lines, inc, dec, remove, setNote, clear } = useCart();
   const total = cartTotal(lines);
+  const [payment, setPayment] = useState("tunai");
+  const [paid, setPaid] = useState("");
+  const [done, setDone] = useState<{ id: string; change: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const paidNum = Number(paid.replace(/\D/g, "")) || 0;
+  const change = payment === "tunai" ? Math.max(0, paidNum - total) : 0;
 
   const panel = (
     <div className="flex h-full flex-col bg-surface">
@@ -81,40 +95,110 @@ export function CartSheet({ open, onClose, onCheckout }: Props) {
       </div>
 
       <div className="border-t border-border p-3">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-sm text-brand-ink/70">Total</span>
-          <span className="tabular font-display text-2xl font-bold text-brand">
-            {formatRupiah(total)}
-          </span>
-        </div>
-        <TouchButton
-          variant="accent"
-          className="w-full"
-          disabled={lines.length === 0}
-          onClick={async () => {
-            await api.createOrder(
-              lines.map((l) => ({
-                item_id: l.itemId,
-                name: l.name,
-                unit: l.unit,
-                qty: l.qty,
-                unit_price: l.unitPrice,
-                note: l.note,
-              }))
-            );
-            clear();
-            onCheckout();
-          }}
-        >
-          <Receipt size={18} /> Bayar
-        </TouchButton>
-        {lines.length > 0 && (
-          <button
-            onClick={clear}
-            className="mt-2 w-full text-center text-xs text-brand-ink/50 hover:text-error"
-          >
-            Kosongkan keranjang
-          </button>
+        {done ? (
+          <div className="rounded-lg bg-surface-2 p-4 text-center">
+            <p className="text-sm font-semibold text-ok">Order {done.id.slice(0, 8)} tersimpan ✓</p>
+            <p className="tabular mt-1 text-xs text-brand-ink/60">
+              {formatRupiah(total)}
+              {done.change > 0 && ` · Kembalian ${formatRupiah(done.change)}`}
+            </p>
+            <TouchButton
+              variant="ghost"
+              className="mt-3 w-full"
+              onClick={() => {
+                setDone(null);
+                setPaid("");
+                clear();
+              }}
+            >
+              Selesai
+            </TouchButton>
+          </div>
+        ) : (
+          <>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-sm text-brand-ink/70">Total</span>
+              <span className="tabular font-display text-2xl font-bold text-brand">
+                {formatRupiah(total)}
+              </span>
+            </div>
+
+            <div className="mb-3 flex gap-2">
+              {PAYMENTS.map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => setPayment(p.id)}
+                  className={
+                    "flex-1 rounded-md py-2 text-sm font-semibold " +
+                    (payment === p.id
+                      ? "bg-brand text-surface"
+                      : "bg-surface-2 text-brand-ink hover:bg-border")
+                  }
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+
+            {payment === "tunai" && (
+              <div className="mb-3">
+                <label className="mb-1 block text-xs font-medium text-brand-ink/60">
+                  Uang Diterima
+                </label>
+                <input
+                  inputMode="numeric"
+                  value={paid}
+                  onChange={(e) => setPaid(e.target.value)}
+                  placeholder="0"
+                  className="tabular w-full rounded-md bg-surface-2 px-3 py-2 outline-none"
+                />
+                {paidNum > 0 && (
+                  <p className="tabular mt-1 text-xs text-brand-ink/60">
+                    Kembalian: <span className="font-bold text-ok">{formatRupiah(change)}</span>
+                  </p>
+                )}
+              </div>
+            )}
+
+            <TouchButton
+              variant="accent"
+              className="w-full"
+              disabled={lines.length === 0 || busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  const res = await api.createOrder(
+                    lines.map((l) => ({
+                      item_id: l.itemId,
+                      name: l.name,
+                      unit: l.unit,
+                      qty: l.qty,
+                      unit_price: l.unitPrice,
+                      note: l.note,
+                    })),
+                    payment,
+                    ""
+                  );
+                  setDone({ id: res.id, change });
+                  onCheckout();
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              <Receipt size={18} /> Bayar
+            </TouchButton>
+            {lines.length > 0 && (
+              <button
+                onClick={() => {
+                  if (confirm("Kosongkan keranjang?")) clear();
+                }}
+                className="mt-2 w-full text-center text-xs text-brand-ink/50 hover:text-error"
+              >
+                Kosongkan keranjang
+              </button>
+            )}
+          </>
         )}
       </div>
     </div>

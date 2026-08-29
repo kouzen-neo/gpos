@@ -37,6 +37,8 @@ pub struct Order {
     pub id: String,
     pub total: i64,
     pub status: String,
+    pub payment: String,
+    pub note: String,
     pub created_at: String,
 }
 
@@ -77,4 +79,12 @@ pub struct CreateOrderLine {
 #[derive(Debug, Deserialize)]
 pub struct CreateOrder {
     pub lines: Vec<CreateOrderLine>,
+    #[serde(default = "default_payment")]
+    pub payment: String,
+    #[serde(default)]
+    pub note: String,
+}
+
+fn default_payment() -> String {
+    "tunai".to_string()
 }
