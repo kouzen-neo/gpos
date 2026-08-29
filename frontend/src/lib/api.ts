@@ -38,6 +38,18 @@ export interface OrderDTO {
   created_at: string;
 }
 
+export interface OrderDetailDTO extends OrderDTO {
+  lines: {
+    id: string;
+    item_id: string;
+    name: string;
+    unit: string;
+    qty: number;
+    unit_price: number;
+    note: string;
+  }[];
+}
+
 async function http<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(BASE + path, {
     headers: { "Content-Type": "application/json" },
@@ -73,12 +85,14 @@ export const api = {
       body: JSON.stringify({ lines, payment: payment ?? "tunai", note: note ?? "" }),
     }),
   listOrders: () => http<OrderDTO[]>("/orders"),
+  getOrder: (id: string) => http<OrderDetailDTO>(`/orders/${id}`),
   ordersToday: () =>
     http<{
       omzet: number;
       count: number;
       omzet_yesterday: number;
       top_item: string;
+      payments?: { tunai: number; qris: number; transfer: number };
     }>("/orders/today"),
   dailyReport: () =>
     http<{ date: string; hari: string; omzet: number; count: number }[]>(

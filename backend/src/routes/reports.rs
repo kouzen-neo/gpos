@@ -4,7 +4,7 @@ use chrono::Datelike;
 use sqlx::Row;
 
 // Dashboard snapshot for today.
-// Aggregates today + yesterday sales and fetches the top selling item.
+// Aggregates today + yesterday sales, payment breakdown, and fetches the top selling item.
 pub async fn orders_today(State(db): State<Db>) -> AR<Json<serde_json::Value>> {
     let today = chrono::Local::now().format("%Y-%m-%d").to_string();
     let yesterday = (chrono::Local::now() - chrono::Duration::days(1))
@@ -46,11 +46,32 @@ pub async fn orders_today(State(db): State<Db>) -> AR<Json<serde_json::Value>> {
     .await?
     .map(|r| r.get::<String, _>("name"));
 
+    let pay_rows = sqlx::query(
+        "SELECT payment, SUM(total) AS sum \
+         FROM orders WHERE substr(created_at,1,10) = ? \
+         GROUP BY payment",
+    )
+    .bind(&today)
+    .fetch_all(&*db)
+    .await?;
+
+    let mut payments = serde_json::Map::new();
+    payments.insert("tunai".into(), serde_json::json!(0));
+    payments.insert("qris".into(), serde_json::json!(0));
+    payments.insert("transfer".into(), serde_json::json!(0));
+
+    for r in &pay_rows {
+        let p: String = r.get("payment");
+        let s: i64 = r.get("sum");
+        payments.insert(p, serde_json::json!(s));
+    }
+
     Ok(Json(serde_json::json!({
         "omzet": omzet,
         "count": count,
         "omzet_yesterday": omzet_yesterday,
         "top_item": top.unwrap_or_else(|| "-".into()),
+        "payments": payments,
     })))
 }
 

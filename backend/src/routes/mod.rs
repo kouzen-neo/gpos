@@ -18,6 +18,7 @@ pub enum AppError {
     Db(sqlx::Error),
     Conflict,
     BadRequest(String),
+    NotFound,
 }
 
 impl IntoResponse for AppError {
@@ -28,6 +29,7 @@ impl IntoResponse for AppError {
                 StatusCode::INTERNAL_SERVER_ERROR.into_response()
             }
             AppError::Conflict => StatusCode::CONFLICT.into_response(),
+            AppError::NotFound => StatusCode::NOT_FOUND.into_response(),
             AppError::BadRequest(msg) => (
                 StatusCode::BAD_REQUEST,
                 Json(json!({ "error": msg })),

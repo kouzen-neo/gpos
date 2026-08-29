@@ -1,12 +1,36 @@
 use super::{uid, AR, AppError, Db};
 use crate::models::*;
-use axum::{extract::State, http::StatusCode, Json};
+use axum::{
+    extract::{Path, State},
+    http::StatusCode,
+    Json,
+};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct OrderDetail {
+    pub id: String,
+    pub total: i64,
+    pub status: String,
+    pub payment: String,
+    pub note: String,
+    pub created_at: String,
+    pub lines: Vec<OrderLineDetail>,
+}
+
+#[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
+pub struct OrderLineDetail {
+    pub id: String,
+    pub item_id: String,
+    pub name: String,
+    pub unit: String,
+    pub qty: i64,
+    pub unit_price: i64,
+    pub note: String,
+}
 
 // --- ORDERS ---
 
-// All inserts run inside a single transaction: if any order_line insert fails,
-// the order header is rolled back automatically — no orphaned records.
-// Price is verified from SQLite `items` table to protect financial integrity.
 pub async fn create_order(
     State(db): State<Db>,
     Json(body): Json<CreateOrder>,
@@ -39,7 +63,6 @@ pub async fn create_order(
         let (unit_price, item_name, unit) = match db_item {
             Some(it) => (it.price, it.name, it.unit),
             None => {
-                // If custom/unlisted service, price cannot be negative
                 if line.unit_price < 0 {
                     return Err(AppError::BadRequest(
                         "Unit price cannot be negative".into(),
@@ -117,4 +140,34 @@ pub async fn list_orders(State(db): State<Db>) -> AR<Json<Vec<Order>>> {
     .fetch_all(&*db)
     .await?;
     Ok(Json(rows))
+}
+
+pub async fn get_order(
+    State(db): State<Db>,
+    Path(id): Path<String>,
+) -> AR<Json<OrderDetail>> {
+    let order = sqlx::query_as::<_, Order>(
+        "SELECT id, total, status, payment, note, created_at FROM orders WHERE id = ?",
+    )
+    .bind(&id)
+    .fetch_optional(&*db)
+    .await?
+    .ok_or(AppError::NotFound)?;
+
+    let lines = sqlx::query_as::<_, OrderLineDetail>(
+        "SELECT id, item_id, name, unit, qty, unit_price, note FROM order_lines WHERE order_id = ?",
+    )
+    .bind(&id)
+    .fetch_all(&*db)
+    .await?;
+
+    Ok(Json(OrderDetail {
+        id: order.id,
+        total: order.total,
+        status: order.status,
+        payment: order.payment,
+        note: order.note,
+        created_at: order.created_at,
+        lines,
+    }))
 }

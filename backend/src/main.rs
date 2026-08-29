@@ -46,6 +46,7 @@ async fn main() {
             "/orders",
             post(routes::orders::create_order).get(routes::orders::list_orders),
         )
+        .route("/orders/:id", get(routes::orders::get_order))
         .route("/orders/today", get(routes::reports::orders_today))
         .route("/reports/daily", get(routes::reports::daily_report))
         .layer(cors)
