@@ -3,7 +3,7 @@ mod models;
 mod routes;
 
 use axum::{
-    routing::{get, post, put, delete},
+    routing::{get, post, put},
     Router,
 };
 use db::init;
@@ -26,22 +26,28 @@ async fn main() {
         .allow_headers(Any);
 
     let app = Router::new()
-        .route("/items", get(routes::list_items).post(routes::create_item))
+        .route(
+            "/items",
+            get(routes::items::list_items).post(routes::items::create_item),
+        )
         .route(
             "/items/:id",
-            put(routes::update_item).delete(routes::delete_item),
+            put(routes::items::update_item).delete(routes::items::delete_item),
         )
         .route(
             "/categories",
-            get(routes::list_categories).post(routes::create_category),
+            get(routes::items::list_categories).post(routes::items::create_category),
         )
         .route(
             "/categories/:id",
-            put(routes::update_category).delete(routes::delete_category),
+            put(routes::items::update_category).delete(routes::items::delete_category),
         )
-        .route("/orders", post(routes::create_order).get(routes::list_orders))
-        .route("/orders/today", get(routes::orders_today))
-        .route("/reports/daily", get(routes::daily_report))
+        .route(
+            "/orders",
+            post(routes::orders::create_order).get(routes::orders::list_orders),
+        )
+        .route("/orders/today", get(routes::reports::orders_today))
+        .route("/reports/daily", get(routes::reports::daily_report))
         .layer(cors)
         .with_state(db);
 

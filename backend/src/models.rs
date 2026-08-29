@@ -21,6 +21,7 @@ pub struct Category {
 }
 
 #[derive(Debug, Serialize, Deserialize, FromRow)]
+#[allow(dead_code)]
 pub struct OrderLine {
     pub id: String,
     pub order_id: String,
