@@ -1,9 +1,11 @@
+"use client";
+
 import { useState } from "react";
-import { X, Plus, Minus, Trash2, Receipt } from "lucide-react";
-import { useCart, lineTotal, cartTotal } from "@/lib/store";
+import { useCart, useOfflineQueue, cartTotal, lineTotal } from "@/lib/store";
 import { formatRupiah } from "@/lib/format";
+import { TouchButton } from "@/components/TouchButton";
+import { Plus, Minus, Trash2, X, Receipt, AlertCircle, WifiOff } from "lucide-react";
 import { api } from "@/lib/api";
-import { TouchButton } from "./TouchButton";
 
 interface Props {
   open: boolean;
@@ -17,23 +19,29 @@ const PAYMENTS = [
   { id: "transfer", label: "Transfer" },
 ];
 
-// Desktop: fixed right panel. Mobile (<lg): bottom-sheet drawer.
 export function CartSheet({ open, onClose, onCheckout }: Props) {
   const { lines, inc, dec, remove, setNote, clear } = useCart();
+  const enqueueOffline = useOfflineQueue((s) => s.enqueue);
   const total = cartTotal(lines);
   const [payment, setPayment] = useState("tunai");
   const [paid, setPaid] = useState("");
-  const [done, setDone] = useState<{ id: string; change: number } | null>(null);
+  const [done, setDone] = useState<{ id: string; change: number; offline?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
+  const [clearPending, setClearPending] = useState(false);
 
   const paidNum = Number(paid.replace(/\D/g, "")) || 0;
   const change = payment === "tunai" ? Math.max(0, paidNum - total) : 0;
 
   const panel = (
     <div className="flex h-full flex-col bg-surface">
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <h2 className="font-display text-lg font-bold">Order</h2>
-        <button onClick={onClose} aria-label="Tutup" className="p-1">
+      <div className="flex items-center justify-between border-b border-border p-3">
+        <h2 className="font-display text-lg font-bold">Keranjang ({lines.length})</h2>
+        <button
+          onClick={onClose}
+          aria-label="Tutup keranjang"
+          className="press p-1 text-brand-ink/60 lg:hidden"
+        >
           <X size={22} />
         </button>
       </div>
@@ -63,7 +71,7 @@ export function CartSheet({ open, onClose, onCheckout }: Props) {
                   <button
                     onClick={() => dec(l.itemId)}
                     aria-label="Kurang"
-                    className="elevate flex h-9 w-9 items-center justify-center rounded-md bg-surface"
+                    className="press elevate flex h-9 w-9 items-center justify-center rounded-md bg-surface"
                   >
                     <Minus size={18} />
                   </button>
@@ -73,14 +81,14 @@ export function CartSheet({ open, onClose, onCheckout }: Props) {
                   <button
                     onClick={() => inc(l.itemId)}
                     aria-label="Tambah"
-                    className="elevate flex h-9 w-9 items-center justify-center rounded-md bg-surface"
+                    className="press elevate flex h-9 w-9 items-center justify-center rounded-md bg-surface"
                   >
                     <Plus size={18} />
                   </button>
                   <button
                     onClick={() => remove(l.itemId)}
                     aria-label="Hapus"
-                    className="ml-1 p-1 text-error"
+                    className="press ml-1 p-1 text-error"
                   >
                     <Trash2 size={18} />
                   </button>
@@ -97,9 +105,16 @@ export function CartSheet({ open, onClose, onCheckout }: Props) {
       <div className="border-t border-border p-3">
         {done ? (
           <div className="rounded-lg bg-surface-2 p-4 text-center">
-            <p className="text-sm font-semibold text-ok">Order {done.id.slice(0, 8)} tersimpan ✓</p>
+            <p className="text-sm font-semibold text-ok">
+              Order {done.id.slice(0, 10)} {done.offline ? "(Offline)" : ""} tersimpan ✓
+            </p>
+            {done.offline && (
+              <p className="mt-1 flex items-center justify-center gap-1 text-xs text-warn">
+                <WifiOff size={13} /> Disimpan offline, akan disinkron saat online.
+              </p>
+            )}
             <p className="tabular mt-1 text-xs text-brand-ink/60">
-              {formatRupiah(total)}
+              Total {formatRupiah(total)}
               {done.change > 0 && ` · Kembalian ${formatRupiah(done.change)}`}
             </p>
             <TouchButton
@@ -111,29 +126,26 @@ export function CartSheet({ open, onClose, onCheckout }: Props) {
                 clear();
               }}
             >
-              Selesai
+              Order Baru
             </TouchButton>
           </div>
         ) : (
           <>
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-sm text-brand-ink/70">Total</span>
+            <div className="mb-3 flex items-baseline justify-between">
+              <span className="text-sm font-medium text-brand-ink/60">Total</span>
               <span className="tabular font-display text-2xl font-bold text-brand">
                 {formatRupiah(total)}
               </span>
             </div>
 
-            <div className="mb-3 flex gap-2">
+            <div className="mb-3 grid grid-cols-3 gap-1 rounded-md bg-surface-2 p-1">
               {PAYMENTS.map((p) => (
                 <button
                   key={p.id}
                   onClick={() => setPayment(p.id)}
-                  className={
-                    "flex-1 rounded-md py-2 text-sm font-semibold " +
-                    (payment === p.id
-                      ? "bg-brand text-surface"
-                      : "bg-surface-2 text-brand-ink hover:bg-border")
-                  }
+                  className={`press rounded py-1.5 text-xs font-semibold ${
+                    payment === p.id ? "bg-brand text-surface" : "text-brand-ink/70"
+                  }`}
                 >
                   {p.label}
                 </button>
@@ -160,26 +172,44 @@ export function CartSheet({ open, onClose, onCheckout }: Props) {
               </div>
             )}
 
+            {errMsg && (
+              <div className="mb-3 flex items-center gap-2 rounded-md bg-surface-2 px-3 py-2 text-xs text-error">
+                <AlertCircle size={14} className="shrink-0" />
+                {errMsg}
+              </div>
+            )}
+
             <TouchButton
               variant="accent"
               className="w-full"
               disabled={lines.length === 0 || busy}
               onClick={async () => {
+                setErrMsg(null);
                 setBusy(true);
+                const orderLines = lines.map((l) => ({
+                  item_id: l.itemId,
+                  name: l.name,
+                  unit: l.unit,
+                  qty: l.qty,
+                  unit_price: l.unitPrice,
+                  note: l.note,
+                }));
+
                 try {
-                  const res = await api.createOrder(
-                    lines.map((l) => ({
-                      item_id: l.itemId,
-                      name: l.name,
-                      unit: l.unit,
-                      qty: l.qty,
-                      unit_price: l.unitPrice,
-                      note: l.note,
-                    })),
+                  const res = await api.createOrder(orderLines, payment, "");
+                  setDone({ id: res.id, change, offline: false });
+                  onCheckout();
+                } catch {
+                  // Offline-first: queue in localStorage so cashier is never blocked
+                  const offlineId = "offline-" + Date.now();
+                  enqueueOffline({
+                    id: offlineId,
+                    lines: orderLines,
                     payment,
-                    ""
-                  );
-                  setDone({ id: res.id, change });
+                    note: "",
+                    createdAt: new Date().toISOString(),
+                  });
+                  setDone({ id: offlineId, change, offline: true });
                   onCheckout();
                 } finally {
                   setBusy(false);
@@ -188,15 +218,32 @@ export function CartSheet({ open, onClose, onCheckout }: Props) {
             >
               <Receipt size={18} /> Bayar
             </TouchButton>
+
             {lines.length > 0 && (
-              <button
-                onClick={() => {
-                  if (confirm("Kosongkan keranjang?")) clear();
-                }}
-                className="mt-2 w-full text-center text-xs text-brand-ink/50 hover:text-error"
-              >
-                Kosongkan keranjang
-              </button>
+              clearPending ? (
+                <div className="mt-2 flex items-center justify-center gap-3">
+                  <span className="text-xs text-brand-ink/60">Kosongkan keranjang?</span>
+                  <button
+                    onClick={() => { clear(); setClearPending(false); }}
+                    className="text-xs font-semibold text-error"
+                  >
+                    Ya
+                  </button>
+                  <button
+                    onClick={() => setClearPending(false)}
+                    className="text-xs text-brand-ink/50"
+                  >
+                    Batal
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setClearPending(true)}
+                  className="mt-2 w-full text-center text-xs text-brand-ink/50 hover:text-error"
+                >
+                  Kosongkan keranjang
+                </button>
+              )
             )}
           </>
         )}
@@ -206,12 +253,9 @@ export function CartSheet({ open, onClose, onCheckout }: Props) {
 
   return (
     <>
-      {/* Desktop side panel */}
       <aside className="hidden w-[340px] shrink-0 border-l border-border lg:block">
         {panel}
       </aside>
-
-      {/* Mobile bottom-sheet */}
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/30" onClick={onClose} />

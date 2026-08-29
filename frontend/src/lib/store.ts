@@ -14,6 +14,21 @@ export interface OrderLine {
   note: string;
 }
 
+export interface OfflineOrder {
+  id: string;
+  lines: {
+    item_id: string;
+    name: string;
+    unit: string;
+    qty: number;
+    unit_price: number;
+    note?: string;
+  }[];
+  payment: string;
+  note?: string;
+  createdAt: string;
+}
+
 interface CartState {
   lines: OrderLine[];
   shiftOpen: boolean;
@@ -28,8 +43,6 @@ interface CartState {
   closeShift: () => void;
 }
 
-// 3 identical blocks would justify extraction — but item lookup is single,
-// so we keep it inline (AGENTS.md: shallow duplication is fine).
 export const useCart = create<CartState>()(
   persist(
     (set) => ({
@@ -92,6 +105,25 @@ export const useCart = create<CartState>()(
       closeShift: () => set({ shiftOpen: false }),
     }),
     { name: "gpos-cart" } // offline-first: survives reload / power loss
+  )
+);
+
+interface OfflineQueueState {
+  queue: OfflineOrder[];
+  enqueue: (order: OfflineOrder) => void;
+  dequeue: (id: string) => void;
+  clearQueue: () => void;
+}
+
+export const useOfflineQueue = create<OfflineQueueState>()(
+  persist(
+    (set) => ({
+      queue: [],
+      enqueue: (order) => set((s) => ({ queue: [...s.queue, order] })),
+      dequeue: (id) => set((s) => ({ queue: s.queue.filter((o) => o.id !== id) })),
+      clearQueue: () => set({ queue: [] }),
+    }),
+    { name: "gpos-offline-queue" } // offline-first: persists pending in-flight transactions
   )
 );
 
