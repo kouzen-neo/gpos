@@ -6,11 +6,17 @@ const rp = new Intl.NumberFormat("id-ID", {
   maximumFractionDigits: 0,
 });
 
+const num = new Intl.NumberFormat("id-ID");
+
 export function formatRupiah(n: number): string {
   return rp.format(n);
 }
 
 // Compact for tight UI: "Rp12.345" without spaces.
 export function formatRupiahCompact(n: number): string {
-  return "Rp" + new Intl.NumberFormat("id-ID").format(n);
+  return "Rp" + num.format(n);
+}
+
+export function formatNumber(n: number): string {
+  return num.format(n);
 }

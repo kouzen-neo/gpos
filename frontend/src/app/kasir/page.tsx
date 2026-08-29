@@ -97,7 +97,7 @@ export default function KasirPage() {
 
       <button
         onClick={() => setSheet(true)}
-        className="motion fixed bottom-16 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-accent font-semibold text-surface shadow-lg lg:hidden"
+        className="press motion fixed bottom-16 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-accent font-semibold text-surface shadow-lg lg:hidden"
       >
         <ShoppingCart size={20} />
         <span className="tabular">{count}</span>
@@ -119,7 +119,7 @@ function Tab({
     <button
       onClick={onClick}
       className={
-        "motion shrink-0 rounded-lg px-4 py-2 text-sm font-semibold " +
+        "press motion shrink-0 rounded-lg px-4 py-2 text-sm font-semibold " +
         (active ? "bg-brand text-surface" : "bg-surface-2 text-brand-ink hover:bg-border")
       }
     >

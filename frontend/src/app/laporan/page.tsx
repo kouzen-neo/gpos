@@ -4,8 +4,17 @@ import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
 import { api } from "@/lib/api";
+import { formatRupiah } from "@/lib/format";
 
-const HARI = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+// Short label for Y-axis ticks: 100000 → "100rb", 1500000 → "1,5jt"
+function formatShort(v: number) {
+  if (v >= 1_000_000) {
+    const s = (v / 1_000_000).toFixed(1).replace(".0", "");
+    return `${s}jt`;
+  }
+  if (v >= 1_000) return `${Math.round(v / 1_000)}rb`;
+  return String(v);
+}
 
 export default function LaporanPage() {
   const [data, setData] = useState<{ hari: string; omzet: number }[]>([]);
@@ -15,7 +24,6 @@ export default function LaporanPage() {
     api
       .dailyReport()
       .then((rows) => {
-        // rows: last 7 days, one per day, already ordered Sen..Min by date.
         setData(
           rows.map((r) => ({ hari: r.hari, omzet: r.omzet }))
         );
@@ -39,10 +47,15 @@ export default function LaporanPage() {
               <ResponsiveContainer width="100%" height={260}>
                 <BarChart data={data}>
                   <XAxis dataKey="hari" tick={{ fontSize: 12, fill: "#1f2a24" }} />
-                  <YAxis tick={{ fontSize: 11, fill: "#1f2a24" }} width={48} />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: "#1f2a24" }}
+                    width={52}
+                    tickFormatter={formatShort}
+                  />
                   <Tooltip
-                    formatter={(v) => "Rp" + Number(v).toLocaleString("id-ID")}
-                    contentStyle={{ borderRadius: 8, border: "1px solid #dad2c4" }}
+                    formatter={(v) => [formatRupiah(Number(v)), "Omzet"]}
+                    contentStyle={{ borderRadius: 8, border: "1px solid #dad2c4", background: "#f7f4ee" }}
+                    labelStyle={{ fontWeight: 600 }}
                   />
                   <Bar dataKey="omzet" fill="#2f6b4f" radius={[6, 6, 0, 0]} />
                 </BarChart>

@@ -20,7 +20,7 @@ export function TouchButton({ variant = "primary", className, ...rest }: Props) 
     <button
       {...rest}
       className={clsx(
-        "motion min-h-[48px] min-w-[48px] rounded-lg px-4 text-base font-semibold",
+        "motion press min-h-[48px] min-w-[48px] rounded-lg px-4 text-base font-semibold",
         "flex items-center justify-center gap-2 disabled:opacity-50",
         styles[variant],
         className
