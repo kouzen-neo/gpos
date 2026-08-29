@@ -93,3 +93,27 @@ body {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
+
+/* Thermal Printer (58mm / 80mm) Print Styles */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #thermal-receipt-print,
+  #thermal-receipt-print * {
+    visibility: visible;
+  }
+  #thermal-receipt-print {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 58mm;
+    margin: 0;
+    padding: 8px;
+    background: #fff;
+    color: #000;
+    font-family: monospace;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+}

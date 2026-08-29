@@ -32,6 +32,7 @@ export interface OfflineOrder {
 interface CartState {
   lines: OrderLine[];
   shiftOpen: boolean;
+  shiftFloat: number;
   add: (item: { itemId: string; name: string; unit: Unit; unitPrice: number }) => void;
   inc: (itemId: string) => void;
   dec: (itemId: string) => void;
@@ -39,7 +40,7 @@ interface CartState {
   setNote: (itemId: string, note: string) => void;
   remove: (itemId: string) => void;
   clear: () => void;
-  openShift: () => void;
+  openShift: (float?: number) => void;
   closeShift: () => void;
 }
 
@@ -48,6 +49,7 @@ export const useCart = create<CartState>()(
     (set) => ({
       lines: [],
       shiftOpen: false,
+      shiftFloat: 0,
       add: (item) =>
         set((s) => {
           const found = s.lines.find((l) => l.itemId === item.itemId);
@@ -101,8 +103,8 @@ export const useCart = create<CartState>()(
       remove: (itemId) =>
         set((s) => ({ lines: s.lines.filter((l) => l.itemId !== itemId) })),
       clear: () => set({ lines: [] }),
-      openShift: () => set({ shiftOpen: true }),
-      closeShift: () => set({ shiftOpen: false }),
+      openShift: (float = 0) => set({ shiftOpen: true, shiftFloat: float }),
+      closeShift: () => set({ shiftOpen: false, shiftFloat: 0 }),
     }),
     { name: "gpos-cart" } // offline-first: survives reload / power loss
   )
@@ -123,7 +125,7 @@ export const useOfflineQueue = create<OfflineQueueState>()(
       dequeue: (id) => set((s) => ({ queue: s.queue.filter((o) => o.id !== id) })),
       clearQueue: () => set({ queue: [] }),
     }),
-    { name: "gpos-offline-queue" } // offline-first: persists pending in-flight transactions
+    { name: "gpos-offline-queue" }
   )
 );
 

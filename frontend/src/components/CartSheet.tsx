@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useCart, useOfflineQueue, cartTotal, lineTotal } from "@/lib/store";
 import { formatRupiah } from "@/lib/format";
 import { TouchButton } from "@/components/TouchButton";
-import { Plus, Minus, Trash2, X, Receipt, AlertCircle, WifiOff } from "lucide-react";
+import { ThermalReceipt } from "@/components/ThermalReceipt";
+import { Plus, Minus, Trash2, X, Receipt, AlertCircle } from "lucide-react";
 import { api } from "@/lib/api";
 
 interface Props {
@@ -104,31 +105,20 @@ export function CartSheet({ open, onClose, onCheckout }: Props) {
 
       <div className="border-t border-border p-3">
         {done ? (
-          <div className="rounded-lg bg-surface-2 p-4 text-center">
-            <p className="text-sm font-semibold text-ok">
-              Order {done.id.slice(0, 10)} {done.offline ? "(Offline)" : ""} tersimpan ✓
-            </p>
-            {done.offline && (
-              <p className="mt-1 flex items-center justify-center gap-1 text-xs text-warn">
-                <WifiOff size={13} /> Disimpan offline, akan disinkron saat online.
-              </p>
-            )}
-            <p className="tabular mt-1 text-xs text-brand-ink/60">
-              Total {formatRupiah(total)}
-              {done.change > 0 && ` · Kembalian ${formatRupiah(done.change)}`}
-            </p>
-            <TouchButton
-              variant="ghost"
-              className="mt-3 w-full"
-              onClick={() => {
-                setDone(null);
-                setPaid("");
-                clear();
-              }}
-            >
-              Order Baru
-            </TouchButton>
-          </div>
+          <ThermalReceipt
+            orderId={done.id}
+            lines={lines}
+            total={total}
+            payment={payment}
+            paid={paidNum}
+            change={done.change}
+            offline={done.offline}
+            onNewOrder={() => {
+              setDone(null);
+              setPaid("");
+              clear();
+            }}
+          />
         ) : (
           <>
             <div className="mb-3 flex items-baseline justify-between">
@@ -164,8 +154,30 @@ export function CartSheet({ open, onClose, onCheckout }: Props) {
                   placeholder="0"
                   className="tabular w-full rounded-md bg-surface-2 px-3 py-2 outline-none"
                 />
+
+                {/* Tombol Uang Cepat (Quick Cash) */}
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPaid(String(total))}
+                    className="press rounded-md bg-surface px-2.5 py-1 text-xs font-semibold text-brand hover:bg-surface-2 border border-border"
+                  >
+                    Uang Pas
+                  </button>
+                  {[20000, 50000, 100000].map((nominal) => (
+                    <button
+                      key={nominal}
+                      type="button"
+                      onClick={() => setPaid(String(nominal))}
+                      className="press rounded-md bg-surface px-2.5 py-1 text-xs font-medium text-brand-ink/80 hover:bg-surface-2 border border-border"
+                    >
+                      {formatRupiah(nominal)}
+                    </button>
+                  ))}
+                </div>
+
                 {paidNum > 0 && (
-                  <p className="tabular mt-1 text-xs text-brand-ink/60">
+                  <p className="tabular mt-1.5 text-xs text-brand-ink/60">
                     Kembalian: <span className="font-bold text-ok">{formatRupiah(change)}</span>
                   </p>
                 )}
@@ -200,7 +212,6 @@ export function CartSheet({ open, onClose, onCheckout }: Props) {
                   setDone({ id: res.id, change, offline: false });
                   onCheckout();
                 } catch {
-                  // Offline-first: queue in localStorage so cashier is never blocked
                   const offlineId = "offline-" + Date.now();
                   enqueueOffline({
                     id: offlineId,
