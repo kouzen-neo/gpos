@@ -231,8 +231,7 @@ export function CartSheet({ open, onClose }: Props) {
       </aside>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-          <div className="motion absolute inset-x-0 bottom-0 top-12 rounded-t-lg bg-surface shadow-2xl">
+          <div className="motion absolute inset-0 bg-surface">
             {panel}
           </div>
         </div>
