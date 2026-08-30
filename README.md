@@ -174,8 +174,5 @@ gpos/
 │   │   ├── components/      # Komponen UI modular
 │   │   └── lib/             # API client, store Zustand, helper
 │   └── package.json
-├── AGENTS.md                # Aturan pengembangan dan arsitektur
-├── ARCHITECTURE.md          # Dokumen arsitektur teknis
-├── DESIGN.md                # Spesifikasi token desain dan UI
 └── README.md                # Dokumentasi proyek
 ```
