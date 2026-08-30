@@ -30,6 +30,10 @@ Sistem tetap dapat beroperasi melayani transaksi saat koneksi jaringan terputus,
 - **Manajemen Shift:** Buka dan tutup shift kasir dengan pencatatan modal awal laci (*cash drawer float*).
 - **Offline-First:** Transaksi tetap tersimpan di penyimpanan lokal browser saat server tidak terjangkau.
 
+<p align="center">
+  <img src="./assets/screenshots/kasir.png" alt="Antarmuka Kasir gPOS" width="100%" />
+</p>
+
 ### 2. Katalog Produk (Item)
 - Pengelolaan penuh produk dan kategori (tambah, ubah, hapus).
 - Pengurutan data interaktif pada setiap kolom tabel (Nama, Kategori, Satuan, Harga).
@@ -37,11 +41,19 @@ Sistem tetap dapat beroperasi melayani transaksi saat koneksi jaringan terputus,
 - Dialog konfirmasi pengamanan sebelum menghapus data produk.
 - Tiga kartu ringkasan inventaris (Total Produk, Total Kategori, Produk Unggulan).
 
+<p align="center">
+  <img src="./assets/screenshots/item.png" alt="Antarmuka Katalog Item gPOS" width="100%" />
+</p>
+
 ### 3. Dashboard Analitik
 - Empat metrik utama: Total Omzet Hari Ini, Jumlah Pesanan, Produk Terlaris, dan Status Shift Kasir.
 - Rincian penerimaan pendapatan berdasarkan metode bayar (Tunai vs QRIS vs Transfer) untuk memudahkan pencocokan uang fisik di laci kasir.
 - Tata letak seimbang: Umpan transaksi hari ini berdampingan dengan grafik tren omzet mingguan.
 - Modal rincian pesanan interaktif saat baris transaksi diklik.
+
+<p align="center">
+  <img src="./assets/screenshots/dashboard.png" alt="Antarmuka Dashboard gPOS" width="100%" />
+</p>
 
 ### 4. Laporan Penjualan
 - Ringkasan performa finansial: Total Omzet Periode, Total Transaksi, dan Rata-rata Belanja (*Average Order Value / AOV*).
@@ -49,6 +61,10 @@ Sistem tetap dapat beroperasi melayani transaksi saat koneksi jaringan terputus,
 - Filter multi-kriteria berdasarkan rentang waktu (Hari Ini, 7 Hari, Semua) dan metode pembayaran.
 - Riwayat transaksi terperinci dengan pencarian nomor ID pesanan.
 - Ekspor data transaksi ke format CSV untuk pembukuan di spreadsheet / Excel.
+
+<p align="center">
+  <img src="./assets/screenshots/laporan.png" alt="Antarmuka Laporan Penjualan gPOS" width="100%" />
+</p>
 
 ---
 
