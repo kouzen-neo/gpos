@@ -1,9 +1,13 @@
-<div align="center">
-  <img src="assets/logo.svg" width="110" height="110" alt="gPOS Logo" />
-  <h1>gPOS</h1>
-  <p><strong>Sistem Point of Sale Modern, Ringan, dan Offline-First</strong></p>
-  <p>Dibangun khusus untuk retail, cafe, dan jasa dengan performa tinggi dan keandalan jaringan lokal.</p>
-</div>
+<p align="center">
+  <img src="./assets/logo.png" width="120" height="120" alt="gPOS Logo" />
+</p>
+
+<h1 align="center">gPOS</h1>
+
+<p align="center">
+  <strong>Sistem Point of Sale Modern, Ringan, dan Offline-First</strong><br>
+  Dibangun khusus untuk retail, cafe, dan jasa dengan performa tinggi dan keandalan jaringan lokal.
+</p>
 
 ---
 
