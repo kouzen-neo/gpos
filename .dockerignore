@@ -1,0 +1,10 @@
+.git/
+.github/
+target/
+node_modules/
+.next/
+*.db
+*.db-shm
+*.db-wal
+test-results/
+playwright-report/

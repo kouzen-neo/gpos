@@ -15,8 +15,8 @@ use tower_http::cors::{Any, CorsLayer};
 async fn main() {
     tracing_subscriber::fmt::init();
 
-    let db_path = "gpos.db";
-    let pool = init(db_path).await;
+    let db_path = std::env::var("DATABASE_PATH").unwrap_or_else(|_| "gpos.db".to_string());
+    let pool = init(&db_path).await;
     let db: Db = std::sync::Arc::new(pool);
 
     // CORS: allow the frontend origin(s). Update the allowed origin when deploying.
@@ -52,7 +52,11 @@ async fn main() {
         .layer(cors)
         .with_state(db);
 
-    let addr = SocketAddr::from(([0, 0, 0, 0], 8080));
+    let port = std::env::var("PORT")
+        .ok()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(8080);
+    let addr = SocketAddr::from(([0, 0, 0, 0], port));
     tracing::info!("gPOS backend listening on http://{}", addr);
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
     axum::serve(listener, app).await.unwrap();

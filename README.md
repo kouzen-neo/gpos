@@ -110,6 +110,22 @@ pnpm dev
 ```
 Frontend dapat diakses melalui peramban di `http://localhost:3000`.
 
+### 3. Deploy dengan Podman / Podman Compose
+gPOS dapat dijalankan secara instan dan terisolasi menggunakan Podman:
+
+```bash
+# Jalankan seluruh stack (Backend Rust + Frontend Next.js + SQLite Volume)
+podman compose up -d --build
+
+# Cek status kontainer
+podman compose ps
+
+# Hentikan layanan
+podman compose down
+```
+
+Aplikasi langsung aktif di `http://localhost:3000` dengan database tersimpan aman di volume `gpos_data`.
+
 ---
 
 ## Akses Jarak Jauh & Tablet Kasir
@@ -158,14 +174,15 @@ cargo check
 
 ```
 gpos/
-├── assets/                  # Aset grafis (logo.svg)
+├── assets/                  # Aset grafis (logo.svg, screenshots)
 ├── backend/                 # Layanan backend Rust
 │   ├── src/
 │   │   ├── routes/          # Handler modular (items, orders, reports)
 │   │   ├── db.rs            # Konfigurasi database SQLite
 │   │   ├── models.rs        # Struktur data domain
 │   │   └── main.rs          # Inisialisasi router & server Axum
-│   └── Cargo.toml
+│   ├── Cargo.toml
+│   └── Dockerfile           # Multi-stage image backend Rust
 ├── frontend/                # Antarmuka kasir Next.js
 │   ├── e2e/                 # Pengujian otomatis Playwright
 │   ├── scripts/             # Guard linter & aturan desain
@@ -173,6 +190,8 @@ gpos/
 │   │   ├── app/             # Halaman App Router (kasir, item, laporan)
 │   │   ├── components/      # Komponen UI modular
 │   │   └── lib/             # API client, store Zustand, helper
+│   ├── Dockerfile           # Multi-stage standalone Next.js image
 │   └── package.json
+├── compose.yaml             # Konfigurasi Podman / Docker Compose
 └── README.md                # Dokumentasi proyek
 ```
