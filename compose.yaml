@@ -11,8 +11,6 @@ services:
       - RUST_LOG=info
     volumes:
       - gpos_data:/data
-    ports:
-      - "8080:8080"
 
   frontend:
     build:
@@ -24,8 +22,6 @@ services:
       - GPOS_BACKEND=http://backend:8080
       - PORT=3000
       - HOSTNAME=0.0.0.0
-    ports:
-      - "3000:3000"
     depends_on:
       - backend
 
