@@ -1,6 +1,8 @@
 mod db;
 mod models;
 mod routes;
+#[cfg(test)]
+mod tests;
 
 use axum::{
     routing::{get, post, put},

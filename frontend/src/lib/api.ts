@@ -29,6 +29,16 @@ export interface OrderLineDTO {
   note?: string;
 }
 
+export interface CreateOrderDTO {
+  id: string;
+  lines: OrderLineDTO[];
+  payment: string;
+  note?: string;
+  paid?: number;
+  offline?: boolean;
+  created_at?: string;
+}
+
 export interface OrderDTO {
   id: string;
   total: number;
@@ -36,6 +46,7 @@ export interface OrderDTO {
   payment: string;
   note: string;
   created_at: string;
+  paid?: number | null;
 }
 
 export interface OrderDetailDTO extends OrderDTO {
@@ -50,14 +61,36 @@ export interface OrderDetailDTO extends OrderDTO {
   }[];
 }
 
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string
+  ) {
+    super(message);
+  }
+}
+
+// True when the backend gave no answer of its own: network error, timeout, or a
+// gateway/tunnel error (502 and up). Only then may an order go to the offline queue.
+export function isUnreachable(e: unknown): boolean {
+  return !(e instanceof ApiError) || e.status >= 502;
+}
+
+export function errorMessage(e: unknown): string {
+  return e instanceof ApiError ? e.message : "Server tidak terjangkau. Coba lagi.";
+}
+
 async function http<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(BASE + path, {
     headers: { "Content-Type": "application/json" },
     ...init,
   });
-  if (!res.ok) throw new Error(`${path} -> ${res.status}`);
-  if (res.status === 204) return undefined as T;
-  return res.json() as Promise<T>;
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(res.status, body?.error ?? `Gagal (kode ${res.status}). Coba lagi.`);
+  }
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 export const api = {
@@ -79,10 +112,11 @@ export const api = {
       body: JSON.stringify({ name }),
     }),
   deleteCategory: (id: string) => http<void>(`/categories/${id}`, { method: "DELETE" }),
-  createOrder: (lines: OrderLineDTO[], payment?: string, note?: string) =>
-    http<{ id: string; total: number; payment: string }>("/orders", {
+  createOrder: (order: CreateOrderDTO) =>
+    http<OrderDTO>("/orders", {
       method: "POST",
-      body: JSON.stringify({ lines, payment: payment ?? "tunai", note: note ?? "" }),
+      body: JSON.stringify(order),
+      signal: AbortSignal.timeout(10_000),
     }),
   listOrders: () => http<OrderDTO[]>("/orders"),
   getOrder: (id: string) => http<OrderDetailDTO>(`/orders/${id}`),

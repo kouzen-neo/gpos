@@ -21,6 +21,7 @@ pub async fn create_category(
     State(db): State<Db>,
     Json(body): Json<CreateCategory>,
 ) -> AR<(StatusCode, Json<Category>)> {
+    check_name(&body.name)?;
     let cat = Category {
         id: slug(&body.name),
         name: body.name.trim().to_string(),
@@ -36,7 +37,7 @@ pub async fn create_category(
     .execute(&*db)
     .await?;
     if res.rows_affected() == 0 {
-        return Err(AppError::Conflict);
+        return Err(AppError::Conflict("Kategori sudah ada".into()));
     }
     Ok((StatusCode::CREATED, Json(cat)))
 }
@@ -54,6 +55,7 @@ pub async fn update_category(
     Path(id): Path<String>,
     Json(body): Json<CreateCategory>,
 ) -> AR<StatusCode> {
+    check_name(&body.name)?;
     let res = sqlx::query("UPDATE categories SET name=? WHERE id=?")
         .bind(body.name.trim())
         .bind(&id)
@@ -109,6 +111,31 @@ pub async fn delete_category(
 
 // --- ITEMS ---
 
+fn check_name(name: &str) -> AR<()> {
+    if name.trim().is_empty() {
+        return Err(AppError::BadRequest("Nama tidak boleh kosong".into()));
+    }
+    Ok(())
+}
+
+async fn check_item(db: &Db, body: &CreateItem) -> AR<()> {
+    check_name(&body.name)?;
+    if !(0..=MAX_PRICE).contains(&body.price) {
+        return Err(AppError::BadRequest("Harga tidak valid".into()));
+    }
+    if !["pcs", "kg", "service"].contains(&body.unit.as_str()) {
+        return Err(AppError::BadRequest("Satuan tidak valid".into()));
+    }
+    let found: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM categories WHERE id=?")
+        .bind(&body.category_id)
+        .fetch_one(&**db)
+        .await?;
+    if found == 0 {
+        return Err(AppError::BadRequest("Pilih kategori dulu".into()));
+    }
+    Ok(())
+}
+
 pub async fn list_items(State(db): State<Db>) -> AR<Json<Vec<Item>>> {
     let rows = sqlx::query_as::<_, Item>(
         "SELECT id, name, price, category_id, unit, is_service, pinned \
@@ -123,6 +150,7 @@ pub async fn create_item(
     State(db): State<Db>,
     Json(body): Json<CreateItem>,
 ) -> AR<(StatusCode, Json<Item>)> {
+    check_item(&db, &body).await?;
     let item = Item {
         id: uid(),
         name: body.name.trim().to_string(),
@@ -153,11 +181,12 @@ pub async fn update_item(
     Path(id): Path<String>,
     Json(body): Json<CreateItem>,
 ) -> AR<StatusCode> {
+    check_item(&db, &body).await?;
     let res = sqlx::query(
         "UPDATE items SET name=?, price=?, category_id=?, unit=?, is_service=?, pinned=? \
          WHERE id=?",
     )
-    .bind(&body.name)
+    .bind(body.name.trim())
     .bind(body.price)
     .bind(&body.category_id)
     .bind(&body.unit)

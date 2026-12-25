@@ -77,11 +77,15 @@ pub async fn orders_today(State(db): State<Db>) -> AR<Json<serde_json::Value>> {
 
 pub async fn daily_report(State(db): State<Db>) -> AR<Json<Vec<serde_json::Value>>> {
     // Last 7 days, one row per day: date, weekday label, total omzet, order count.
+    let since = (chrono::Local::now() - chrono::Duration::days(6))
+        .format("%Y-%m-%d")
+        .to_string();
     let rows = sqlx::query(
         "SELECT substr(created_at,1,10) AS day, SUM(total) AS total, COUNT(*) AS cnt \
-         FROM orders WHERE created_at >= datetime('now','-6 days') \
+         FROM orders WHERE substr(created_at,1,10) >= ? \
          GROUP BY day ORDER BY day ASC",
     )
+    .bind(&since)
     .fetch_all(&*db)
     .await?;
 

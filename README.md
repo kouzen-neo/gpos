@@ -92,6 +92,8 @@ cargo run
 ```
 Backend akan aktif di `http://0.0.0.0:8080`.
 
+Database baru hanya berisi kategori bawaan. Untuk mencoba dengan produk dan transaksi contoh, jalankan dengan database baru: `GPOS_SEED_DEMO=1 DATABASE_PATH=demo.db cargo run`. Jangan dipakai untuk toko sungguhan.
+
 ### 2. Menjalankan Frontend
 
 #### Mode Produksi (Disarankan untuk Operasional Toko & Akses Jarak Jauh)
@@ -125,6 +127,8 @@ podman compose down
 ```
 
 Aplikasi langsung aktif di `http://localhost:3000` dengan database tersimpan aman di volume `gpos_data`.
+
+Pergantian hari di laporan mengikuti zona waktu `TZ` (bawaan `Asia/Jakarta`). Untuk WITA atau WIT: `TZ=Asia/Makassar podman compose up -d`.
 
 ---
 
@@ -160,12 +164,12 @@ Proyek ini dilengkapi dengan skrip pengujian dan audit kualitas otomatis:
 cd frontend
 pnpm run lint
 
-# Jalankan pengujian end-to-end (Playwright)
+# Jalankan pengujian end-to-end (Playwright), butuh backend dengan database kosong di port 8080
 pnpm run test:e2e
 
-# Cek kompilasi backend
+# Jalankan pengujian backend
 cd ../backend
-cargo check
+cargo test
 ```
 
 ---

@@ -16,7 +16,7 @@ RUN touch src/main.rs && cargo build --release
 # Final runtime image (Minimal ~15MB)
 FROM alpine:3.21 AS runner
 
-RUN apk add --no-cache ca-certificates libgcc
+RUN apk add --no-cache ca-certificates libgcc tzdata
 
 WORKDIR /app
 
@@ -27,6 +27,8 @@ RUN mkdir -p /data
 ENV DATABASE_PATH=/data/gpos.db
 ENV PORT=8080
 ENV RUST_LOG=info
+# Reports split days at local midnight. Override for WITA/WIT.
+ENV TZ=Asia/Jakarta
 
 EXPOSE 8080
 VOLUME ["/data"]

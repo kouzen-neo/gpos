@@ -9,6 +9,7 @@ services:
       - DATABASE_PATH=/data/gpos.db
       - PORT=8080
       - RUST_LOG=info
+      - TZ=${TZ:-Asia/Jakarta}
     volumes:
       - gpos_data:/data
 

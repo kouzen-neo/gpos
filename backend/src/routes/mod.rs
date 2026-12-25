@@ -14,9 +14,10 @@ use uuid::Uuid;
 
 pub type Db = Arc<SqlitePool>;
 
+#[derive(Debug)]
 pub enum AppError {
     Db(sqlx::Error),
-    Conflict,
+    Conflict(String),
     BadRequest(String),
     NotFound,
 }
@@ -28,7 +29,9 @@ impl IntoResponse for AppError {
                 tracing::error!("db: {e}");
                 StatusCode::INTERNAL_SERVER_ERROR.into_response()
             }
-            AppError::Conflict => StatusCode::CONFLICT.into_response(),
+            AppError::Conflict(msg) => {
+                (StatusCode::CONFLICT, Json(json!({ "error": msg }))).into_response()
+            }
             AppError::NotFound => StatusCode::NOT_FOUND.into_response(),
             AppError::BadRequest(msg) => (
                 StatusCode::BAD_REQUEST,

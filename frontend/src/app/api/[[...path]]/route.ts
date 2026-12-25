@@ -11,13 +11,19 @@ async function proxy(req: NextRequest, path: string) {
     req.method === "GET" || req.method === "DELETE"
       ? undefined
       : await req.text();
-  const res = await fetch(url, {
-    method: req.method,
-    headers: { "Content-Type": "application/json" },
-    body,
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: req.method,
+      headers: { "Content-Type": "application/json" },
+      body,
+    });
+  } catch {
+    // Backend is down: 502 tells the cashier app to queue the order offline.
+    return Response.json({ error: "Server kasir tidak terjangkau" }, { status: 502 });
+  }
   const text = await res.text();
-  return new Response(text || undefined, {
+  return new Response(text || null, {
     status: res.status,
     headers: { "Content-Type": "application/json" },
   });

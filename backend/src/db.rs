@@ -1,16 +1,18 @@
 use sqlx::sqlite::SqlitePool;
 
-// Seed a general store catalog: Minuman, Makanan, Snack, Perlengkapan.
-// Also seeds a week of paid orders so the report view has data immediately.
+// Default categories for a brand-new database.
 // Note: "Tanpa Kategori" is NOT seeded here — it is created on demand when a
 // category is deleted while still holding items.
-const SEED: &str = r#"
-INSERT OR IGNORE INTO categories (id, name, kind) VALUES
-  ('minuman','Minuman','umum'),
-  ('makanan','Makanan','umum'),
-  ('snack','Snack','umum'),
-  ('perlengkapan','Perlengkapan','umum');
+const DEFAULT_CATEGORIES: &str = "\
+INSERT OR IGNORE INTO categories (id, name, kind) VALUES \
+  ('minuman','Minuman','umum'), \
+  ('makanan','Makanan','umum'), \
+  ('snack','Snack','umum'), \
+  ('perlengkapan','Perlengkapan','umum')";
 
+// Sample catalog plus a week of FAKE paid orders. Only loaded into a brand-new
+// database when GPOS_SEED_DEMO=1, never in a real shop.
+const DEMO: &str = r#"
 INSERT OR IGNORE INTO items (id, name, price, category_id, unit, is_service, pinned) VALUES
   ('kpi','Kopi Susu',18000,'minuman','pcs',0,1),
   ('teh','Teh Manis',8000,'minuman','pcs',0,1),
@@ -87,6 +89,19 @@ pub async fn init(path: &str) -> SqlitePool {
     let pool = SqlitePool::connect(&url)
         .await
         .expect("failed to connect to sqlite");
+    let demo = std::env::var("GPOS_SEED_DEMO").is_ok_and(|v| v == "1");
+    setup(&pool, demo).await.expect("failed to set up database");
+    pool
+}
+
+/// Create the schema, upgrade older databases, and fill in the defaults.
+/// Defaults go into a brand-new database only, so deleted data stays deleted.
+pub async fn setup(pool: &SqlitePool, demo: bool) -> Result<(), sqlx::Error> {
+    let tables: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='items'")
+            .fetch_one(pool)
+            .await?;
+    let is_new = tables == 0;
 
     sqlx::query(
         r#"
@@ -111,7 +126,8 @@ pub async fn init(path: &str) -> SqlitePool {
             status TEXT NOT NULL DEFAULT 'paid',
             payment TEXT NOT NULL DEFAULT 'tunai',
             note TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+            created_at TEXT NOT NULL,
+            paid INTEGER
         );
         CREATE TABLE IF NOT EXISTS order_lines (
             id TEXT PRIMARY KEY,
@@ -126,23 +142,82 @@ pub async fn init(path: &str) -> SqlitePool {
         );
         "#,
     )
-    .execute(&pool)
-    .await
-    .expect("failed to create tables");
+    .execute(pool)
+    .await?;
 
-    // Seed only if empty (idempotent).
-    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM items")
-        .fetch_one(&pool)
-        .await
-        .unwrap_or(0);
-    if count == 0 {
-        for stmt in SEED.split(';') {
-            let s = stmt.trim();
-            if !s.is_empty() {
-                sqlx::query(s).execute(&pool).await.expect("seed failed");
+    migrate(pool).await?;
+
+    if is_new {
+        sqlx::query(DEFAULT_CATEGORIES).execute(pool).await?;
+        if demo {
+            for stmt in DEMO.split(';').map(str::trim).filter(|s| !s.is_empty()) {
+                sqlx::query(stmt).execute(pool).await?;
             }
         }
     }
+    Ok(())
+}
 
-    pool
+/// Version 1: cash received per order, no more sample orders, local timestamps.
+async fn migrate(pool: &SqlitePool) -> Result<(), sqlx::Error> {
+    let version: i64 = sqlx::query_scalar("PRAGMA user_version")
+        .fetch_one(pool)
+        .await?;
+    if version >= 1 {
+        return Ok(());
+    }
+
+    let mut tx = pool.begin().await?;
+
+    let has_paid: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM pragma_table_info('orders') WHERE name='paid'")
+            .fetch_one(&mut *tx)
+            .await?;
+    if has_paid == 0 {
+        sqlx::query("ALTER TABLE orders ADD COLUMN paid INTEGER")
+            .execute(&mut *tx)
+            .await?;
+    }
+
+    // Older versions seeded sample orders 'o-1'..'o-14' into every database. They are
+    // the only rows written with SQLite's "YYYY-MM-DD HH:MM:SS" format; real orders
+    // use RFC 3339 (with a 'T') and UUIDs.
+    for i in 1..=14 {
+        let id = format!("o-{i}");
+        sqlx::query(
+            "DELETE FROM order_lines WHERE order_id IN \
+             (SELECT id FROM orders WHERE id=? AND created_at NOT LIKE '%T%')",
+        )
+        .bind(&id)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query("DELETE FROM orders WHERE id=? AND created_at NOT LIKE '%T%'")
+            .bind(&id)
+            .execute(&mut *tx)
+            .await?;
+    }
+
+    // Reports group by the date part of created_at. Rewrite timestamps saved while the
+    // server ran in another time zone (UTC in Docker) as the same instant in local time.
+    let rows: Vec<(String, String)> = sqlx::query_as("SELECT id, created_at FROM orders")
+        .fetch_all(&mut *tx)
+        .await?;
+    for (id, created_at) in rows {
+        let Ok(t) = chrono::DateTime::parse_from_rfc3339(&created_at) else {
+            continue;
+        };
+        let local = t.with_timezone(&chrono::Local);
+        if local.offset().local_minus_utc() != t.offset().local_minus_utc() {
+            sqlx::query("UPDATE orders SET created_at=? WHERE id=?")
+                .bind(local.to_rfc3339())
+                .bind(&id)
+                .execute(&mut *tx)
+                .await?;
+        }
+    }
+
+    sqlx::query("PRAGMA user_version = 1")
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await
 }
